@@ -43,7 +43,7 @@ class CollectorTests(SimpleTestCase):
         get.return_value.__enter__.return_value = MagicMock(status_code=429, headers={"Retry-After": "120"})
         with self.assertRaises(FetchError) as error:
             fetch("dev", "python")
-        self.assertTrue(error.exception.pause)
+        self.assertGreaterEqual(error.exception.retry_at, timezone.now() + timedelta(seconds=119))
 
     def test_normalization_strips_html_and_excludes_pull_requests(self):
         row = fixture_payload("github", "python")[0]
@@ -125,3 +125,22 @@ class SyncTests(TransactionTestCase):
         self.assertEqual(len(rows), 30)
         self.assertNotIn(dataset[-1], rows)
         self.assertEqual(get.call_count, 1)
+
+
+    @patch("hub.management.commands.sync_data.fetch")
+    def test_provider_backoff_persists_across_live_runs(self, fetch_mock):
+        deadline = timezone.now() + timedelta(minutes=3)
+
+        def responses(provider, topic):
+            return ("https://example.invalid/test", fixture_payload(provider, topic), False,
+                    deadline if provider == "stack" else None)
+
+        fetch_mock.side_effect = responses
+        with self.assertRaisesMessage(CommandError, "2 source attempts"):
+            call_command("sync_data", stdout=StringIO())
+        self.assertEqual(fetch_mock.call_count, 7)
+        fetch_mock.reset_mock()
+        with self.assertRaisesMessage(CommandError, "3 source attempts"):
+            call_command("sync_data", stdout=StringIO())
+        self.assertEqual(fetch_mock.call_count, 6)
+        self.assertTrue(all(call.args[0] != "stack" for call in fetch_mock.call_args_list))

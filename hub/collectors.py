@@ -1,5 +1,7 @@
 import json
 import os
+from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from time import monotonic
 
 import requests
@@ -12,9 +14,28 @@ MAX_BYTES = 4 * 1024 * 1024
 
 
 class FetchError(Exception):
-    def __init__(self, reason, pause=False):
+    def __init__(self, reason, retry_at=None):
         super().__init__(reason)
-        self.pause = pause
+        self.retry_at = retry_at
+
+
+def retry_deadline(headers, backoff=None):
+    now = datetime.now(UTC)
+    try:
+        if backoff is not None:
+            return now + timedelta(seconds=int(backoff))
+        retry_after = headers.get("Retry-After")
+        if retry_after:
+            if retry_after.isdecimal():
+                return now + timedelta(seconds=int(retry_after))
+            deadline = parsedate_to_datetime(retry_after)
+            if deadline.utcoffset() is not None:
+                return deadline
+        if headers.get("X-RateLimit-Reset"):
+            return datetime.fromtimestamp(int(headers["X-RateLimit-Reset"]), UTC)
+    except (TypeError, ValueError, OverflowError, OSError):
+        pass
+    return now + timedelta(hours=4)
 
 
 def get_json(url, params, headers=None):
@@ -22,10 +43,10 @@ def get_json(url, params, headers=None):
     try:
         with requests.get(url, params=params, headers=headers, timeout=(4, 10),
                           allow_redirects=False, stream=True) as response:
-            if (response.status_code in {429, 502} or "Retry-After" in response.headers
-                    or response.status_code == 403 and "X-RateLimit-Remaining" in response.headers):
-                raise FetchError("provider throttle", pause=True)
             if response.status_code != 200:
+                if (response.status_code in {429, 502} or "Retry-After" in response.headers
+                        or response.status_code == 403 and "X-RateLimit-Remaining" in response.headers):
+                    raise FetchError("provider throttle", retry_deadline(response.headers))
                 raise FetchError("unexpected HTTP status")
             body = bytearray()
             for chunk in response.iter_content(16384):
@@ -50,24 +71,33 @@ def github(repo):
     payload, metadata = get_json(endpoint, {
         "state": "all", "sort": "created", "direction": "desc", "per_page": PAGE_LIMIT,
     }, headers)
-    return endpoint, payload, 'rel="next"' in metadata.get("Link", ""), metadata.get("X-RateLimit-Remaining") == "0"
+    retry_at = None
+    if metadata.get("X-RateLimit-Remaining") == "0" or "Retry-After" in metadata:
+        retry_at = retry_deadline(metadata)
+    return endpoint, payload, 'rel="next"' in metadata.get("Link", ""), retry_at
 
 
 def stack(tag):
     endpoint = "https://api.stackexchange.com/2.3/questions"
-    payload, _ = get_json(endpoint, {
+    payload, headers = get_json(endpoint, {
         "tagged": tag, "site": "stackoverflow", "sort": "creation", "order": "desc", "pagesize": PAGE_LIMIT,
     })
     metadata = payload if isinstance(payload, dict) else {}
-    paused = bool(metadata.get("backoff") or metadata.get("quota_remaining") == 0)
-    return endpoint, payload, bool(metadata.get("has_more")), paused
+    retry_at = None
+    if metadata.get("quota_remaining") == 0:
+        retry_at = datetime.now(UTC) + timedelta(days=1)
+    if metadata.get("backoff") or "Retry-After" in headers:
+        deadline = retry_deadline(headers, metadata.get("backoff"))
+        retry_at = max(retry_at, deadline) if retry_at else deadline
+    return endpoint, payload, bool(metadata.get("has_more")), retry_at
 
 
 def dev(tag):
     endpoint = "https://dev.to/api/articles"
-    payload, _ = get_json(endpoint, {"tag": tag, "per_page": PAGE_LIMIT},
+    payload, headers = get_json(endpoint, {"tag": tag, "per_page": PAGE_LIMIT},
                           {"Accept": "application/vnd.forem.api-v1+json"})
-    return endpoint, payload, isinstance(payload, list) and len(payload) >= PAGE_LIMIT, False
+    retry_at = retry_deadline(headers) if "Retry-After" in headers else None
+    return endpoint, payload, isinstance(payload, list) and len(payload) >= PAGE_LIMIT, retry_at
 
 
 def fetch(provider, topic):

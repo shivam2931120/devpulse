@@ -106,6 +106,7 @@ class SourceState(models.Model):
     provider = models.CharField(max_length=10, choices=Provider)
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE)
     attempted_at = models.DateTimeField(null=True)
+    retry_at = models.DateTimeField(null=True)
     succeeded_at = models.DateTimeField(null=True)
     error = models.CharField(max_length=40, blank=True)
     rejected = models.PositiveIntegerField(default=0)

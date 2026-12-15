@@ -3,7 +3,8 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import connection, transaction
+from django.db import DataError, connection, transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from hub.collectors import FetchError, fetch
@@ -15,10 +16,12 @@ SYNC_LOCK = 518640
 
 
 @transaction.atomic
-def update_state(topic, provider, attempted, error, snapshot=None):
+def update_state(topic, provider, attempted, error, snapshot=None, retry_at=None):
     state, _ = SourceState.objects.select_for_update().get_or_create(topic=topic, provider=provider)
     state.attempted_at = attempted
     state.error = error
+    if retry_at:
+        state.retry_at = retry_at
     if snapshot:
         state.succeeded_at = attempted
         state.rejected = snapshot.rejected
@@ -60,7 +63,9 @@ class Command(BaseCommand):
             return
 
         run_id = uuid4().hex[:12]
-        paused = set()
+        deadlines = dict(SourceState.objects.filter(retry_at__gt=timezone.now())
+                         .values("provider").annotate(deadline=Max("retry_at"))
+                         .values_list("provider", "deadline")) if not offline else {}
         failed = 0
         topics = [Topic(slug="python")] if smoke else Topic.objects.filter(
             team__isnull=False, slug__in=TOPICS,
@@ -71,18 +76,17 @@ class Command(BaseCommand):
                 started = monotonic()
                 error = ""
                 snapshot = None
+                retry_at = None
                 accepted = rejected = 0
                 try:
-                    if provider in paused:
+                    if provider in deadlines and attempted < deadlines[provider]:
                         raise FetchError("deferred after throttle")
                     if offline:
-                        endpoint, payload, capped, pause = (
-                            "https://example.invalid/offline", fixture_payload(provider, topic.slug), False, False,
+                        endpoint, payload, capped, retry_at = (
+                            "https://example.invalid/offline", fixture_payload(provider, topic.slug), False, None,
                         )
                     else:
-                        endpoint, payload, capped, pause = fetch(provider, topic.slug)
-                    if pause:
-                        paused.add(provider)
+                        endpoint, payload, capped, retry_at = fetch(provider, topic.slug)
                     if smoke:
                         accepted = len(records_from(provider, payload))
                     else:
@@ -95,13 +99,18 @@ class Command(BaseCommand):
                         if "invalid response shape" in snapshot.reasons:
                             snapshot = None
                             raise FetchError("invalid response shape")
-                except (FetchError, ValueError) as failure:
+                except FetchError as failure:
                     error = str(failure)
-                    if isinstance(failure, FetchError) and failure.pause:
-                        paused.add(provider)
+                    retry_at = failure.retry_at or retry_at
+                except (DataError, ValueError):
+                    error = "invalid raw response"
+                if error:
+                    snapshot = None
                     failed += 1
+                if retry_at:
+                    deadlines[provider] = retry_at
                 if not smoke:
-                    update_state(topic, provider, attempted, error, snapshot)
+                    update_state(topic, provider, attempted, error, snapshot, retry_at)
                 status = error.replace(" ", "_") or ("partial" if rejected else "ok")
                 self.stdout.write(
                     f"sync run={run_id} provider={provider} topic={topic.slug} status={status} "
