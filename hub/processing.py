@@ -14,7 +14,7 @@ HOSTS = {Provider.GITHUB: "github.com", Provider.STACK: "stackoverflow.com", Pro
 
 
 def plain_text(value, limit):
-    return " ".join(strip_tags(unescape(value)).split())[:limit]
+    return " ".join(strip_tags(unescape(value)).replace("\x00", "").split())[:limit]
 
 
 def normalize(provider, record):
@@ -29,7 +29,7 @@ def normalize(provider, record):
     else:
         external_id, url, published = record["id"], record["url"], record["published_at"]
         author = (record.get("user") or {}).get("name")
-    if type(external_id) is not int or external_id <= 0:
+    if type(external_id) is not int or not 0 < external_id < 10**100:
         raise ValueError("invalid identity")
     try:
         URLValidator(schemes=["https"])(url)

@@ -1,4 +1,5 @@
 from django.shortcuts import get_object_or_404
+from django.conf import settings
 from django.core.exceptions import PermissionDenied
 
 from .models import Item, Profile, Team
@@ -22,4 +23,7 @@ def selected_team(profile, team_id):
 def visible_items(team):
     if team is None:
         return Item.objects.none()
-    return Item.objects.filter(topics__in=team.topics.all()).distinct()
+    items = Item.objects.filter(topics__in=team.topics.all())
+    if not settings.DEMO:
+        items = items.filter(fixture=False)
+    return items.distinct()

@@ -1,5 +1,6 @@
 from django.contrib import admin
-from django.shortcuts import redirect
+from django.contrib.auth import get_user_model
+from django.shortcuts import redirect, render
 
 from .models import Organisation, Profile, Team
 
@@ -13,6 +14,8 @@ class PulseAdminSite(admin.AdminSite):
         ).exists()
 
     def login(self, request, extra_context=None):
+        if request.user.is_authenticated and not self.has_permission(request):
+            return render(request, "403.html", status=403)
         return redirect("login")
 
 
@@ -34,3 +37,14 @@ class PlatformAdmin(admin.ModelAdmin):
 site.register([Organisation, Team, Profile], PlatformAdmin)
 
 # The collector owns the topic catalog. Admins can subscribe teams to these topics.
+
+
+@admin.register(get_user_model(), site=site)
+class ApprovedUserAdmin(PlatformAdmin):
+    fields = ["username", "is_active"]
+    list_display = ["username", "is_active"]
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.set_unusable_password()
+        super().save_model(request, obj, form, change)
