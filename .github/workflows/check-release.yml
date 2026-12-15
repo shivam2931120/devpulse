@@ -1,0 +1,70 @@
+name: Check and release
+on: push
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: devpulse
+          POSTGRES_USER: devpulse
+          POSTGRES_PASSWORD: ci-ephemeral-db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U devpulse"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DEVPULSE_ENV: local
+      DEVPULSE_DEMO: "1"
+      DJANGO_SECRET_KEY: ci-ephemeral-key
+      PGPASSWORD: ci-ephemeral-db
+      PGPORT: "5432"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: python -m pip install -r requirements.txt pip-audit==2.10.1
+      - run: python -m pip_audit
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py migrate --noinput
+      - run: python manage.py test
+
+  release:
+    if: github.ref == 'refs/heads/main' && vars.CLOUD_RELEASE_ENABLED == 'true'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: devpulse-cloud
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      REGION: ${{ vars.GCP_REGION }}
+      REGISTRY: ${{ vars.GCP_REGISTRY }}
+      SQL_INSTANCE: ${{ vars.GCP_SQL_INSTANCE }}
+      RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
+      SERVICE_HOST: ${{ vars.GCP_SERVICE_HOST }}
+      DJANGO_KEY_VERSION: ${{ vars.DJANGO_KEY_VERSION }}
+      DB_PASSWORD_VERSION: ${{ vars.DB_PASSWORD_VERSION }}
+      GOOGLE_SECRET_VERSION: ${{ vars.GOOGLE_SECRET_VERSION }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_RELEASE_PROVIDER }}
+          service_account: ${{ vars.GCP_RELEASE_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: bash scripts/release.sh
