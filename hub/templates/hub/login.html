@@ -1,0 +1,28 @@
+{% extends 'hub/base.html' %}
+{% block title %}Sign in · DevPulse{% endblock %}
+{% block content %}
+  <section class="card p-4 login-panel">
+    <h1 class="h3">Sign in to DevPulse</h1>
+    <p>Read recent updates for your team’s topics and save links for later.</p>
+    {% if form %}
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary">Sign in</button>
+      </form>
+    {% else %}
+      {% if google %}
+        <form method="post" action="{% url 'google_login' %}">
+          {% csrf_token %}
+          <button class="btn btn-primary">Sign in with Google</button>
+        </form>
+      {% endif %}
+      {% if demo %}
+        <a href="{% url 'demo-login' %}">Sign in with a local demo account</a>
+      {% endif %}
+      {% if not google and not demo %}
+        <p>Sign-in is unavailable. Contact the DevPulse administrator.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

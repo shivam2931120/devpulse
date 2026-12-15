@@ -1,0 +1,11 @@
+{% extends 'hub/base.html' %}
+{% block title %}Manage topics · DevPulse{% endblock %}
+{% block content %}
+  <h1>Manage {{ team.name }} topics</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Save subscriptions</button>
+    <a class="ms-2" href="{% url 'team-dashboard' team.pk %}">Back to dashboard</a>
+  </form>
+{% endblock %}

@@ -1,0 +1,113 @@
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth import logout
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db.models import Count
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
+
+from .forms import TopicsForm
+from .models import Bookmark, Profile, Provider, SourceState, Team
+from .permissions import profile_for, selected_team, visible_items
+
+STALE_AFTER = timedelta(hours=8)
+PAGE_SIZE = 10
+
+
+@require_safe
+def login_page(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    return render(request, "hub/login.html", {"demo": settings.DEMO, "google": settings.GOOGLE_ENABLED})
+
+
+@require_POST
+def sign_out(request):
+    logout(request)
+    return redirect("login")
+
+
+@require_safe
+def health(request):
+    return JsonResponse({"status": "ok"})
+
+
+@login_required
+@require_safe
+def dashboard(request, team_id=None):
+    profile = profile_for(request.user)
+    team = selected_team(profile, team_id)
+    items = visible_items(team)
+    topics = list(team.topics.order_by("slug")) if team else []
+    topic = request.GET.get("topic", "")
+    provider = request.GET.get("provider", "")
+    mode = request.GET.get("mode", "")
+    now = timezone.now()
+    total = dict(items.order_by().values("provider").annotate(n=Count("pk", distinct=True)).values_list("provider", "n"))
+    week = dict(items.filter(published_at__gte=now - timedelta(days=7), published_at__lte=now)
+                .order_by().values("provider").annotate(n=Count("pk", distinct=True)).values_list("provider", "n"))
+    states = {(row.topic_id, row.provider): row for row in SourceState.objects.filter(topic__in=topics)}
+    freshness = []
+    for subscription in topics:
+        for key, label in Provider.choices:
+            state = states.get((subscription.pk, key))
+            stale = not state or not state.succeeded_at or state.error or state.succeeded_at < now - STALE_AFTER
+            if mode != "stale" or stale:
+                freshness.append((subscription, label, state, stale))
+    bookmarks = Bookmark.objects.filter(user=request.user)
+    if topic:
+        if topic not in {subscription.slug for subscription in topics}:
+            raise PermissionDenied
+        items = items.filter(topics__slug=topic)
+    if provider:
+        items = items.filter(provider=provider)
+    if mode == "saved":
+        items = items.filter(pk__in=bookmarks.values("item_id"))
+    page = Paginator(items.order_by("-published_at", "-pk"), PAGE_SIZE).get_page(request.GET.get("page"))
+    saved = set(bookmarks.filter(item__in=page.object_list).values_list("item_id", flat=True))
+    filters = request.GET.copy()
+    filters.pop("page", None)
+    return render(request, "hub/dashboard.html", {
+        "profile": profile, "team": team, "topics": topics, "provider": provider,
+        "topic": topic, "mode": mode, "providers": Provider.choices, "page": page,
+        "counts": [(label, total.get(key, 0), week.get(key, 0)) for key, label in Provider.choices],
+        "freshness": freshness, "saved": saved, "filters": filters.urlencode(),
+        "teams": Team.objects.select_related("organisation") if profile.role == Profile.Role.ADMIN else (),
+        "last_updated": max((row.succeeded_at for row in states.values() if row.succeeded_at), default=None),
+    })
+
+
+@login_required
+@require_POST
+def bookmark(request, team_id, item_id):
+    team = selected_team(profile_for(request.user), team_id)
+    item = get_object_or_404(visible_items(team), pk=item_id)
+    if request.POST.get("action") == "remove":
+        Bookmark.objects.filter(user=request.user, item=item).delete()
+    elif request.POST.get("action") == "save":
+        Bookmark.objects.get_or_create(user=request.user, item=item)
+    else:
+        raise PermissionDenied
+    destination = redirect("team-dashboard", team_id=team.pk)
+    if request.POST.get("mode") == "saved":
+        destination["Location"] += "?mode=saved"
+    return destination
+
+
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def team_topics(request, team_id):
+    profile = profile_for(request.user)
+    if profile.role != Profile.Role.MANAGER:
+        raise PermissionDenied
+    team = selected_team(profile, team_id)
+    form = TopicsForm(request.POST if request.method == "POST" else None, instance=team)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("team-dashboard", team_id=team.pk)
+    return render(request, "hub/team.html", {"form": form, "team": team})

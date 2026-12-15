@@ -1,0 +1,8 @@
+.login-panel {
+  max-width: 30rem;
+}
+
+.item-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

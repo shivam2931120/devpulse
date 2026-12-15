@@ -1,0 +1,115 @@
+{% extends 'hub/base.html' %}
+{% block content %}
+  <h1>{% if team %}{{ team.name }}{% else %}Team dashboard{% endif %}</h1>
+  <p class="text-body-secondary">{{ team.organisation.name }} · {{ profile.get_role_display }}</p>
+  {% if profile.role == 'admin' %}
+    <p><a href="{% url 'admin:index' %}">Administration</a></p>
+    <nav aria-label="Teams" class="d-flex gap-3 flex-wrap mb-3">
+      {% for option in teams %}
+        <a href="{% url 'team-dashboard' option.pk %}">{{ option }}</a>
+      {% endfor %}
+    </nav>
+  {% elif profile.role == 'manager' %}
+    <p><a href="{% url 'team-topics' team.pk %}">Manage topics</a></p>
+  {% endif %}
+
+  <div class="row g-3 mb-3">
+    {% for label, total, week in counts %}
+      <div class="col-sm">
+        <section class="card p-3 h-100">
+          <h2 class="h6">{{ label }}</h2>
+          <p class="mb-0"><strong>{{ total }}</strong> total · {{ week }} in the past 7 days</p>
+        </section>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="text-body-secondary">Last successful refresh for this team
+    {% if last_updated %}{{ last_updated|date:"Y-m-d H:i" }} UTC{% else %}Pending{% endif %}
+  </p>
+
+  <form method="get" class="row g-3 align-items-end mb-4">
+    <div class="col-sm">
+      <label class="form-label" for="topic">Topic</label>
+      <select class="form-select" name="topic" id="topic">
+        <option value="">All topics</option>
+        {% for option in topics %}
+          <option value="{{ option.slug }}"{% if topic == option.slug %} selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm">
+      <label class="form-label" for="provider">Source</label>
+      <select class="form-select" name="provider" id="provider">
+        <option value="">All sources</option>
+        {% for key, label in providers %}
+          <option value="{{ key }}"{% if provider == key %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm">
+      <label class="form-label" for="mode">View</label>
+      <select class="form-select" name="mode" id="mode">
+        <option value="">Recent links</option>
+        <option value="saved"{% if mode == 'saved' %} selected{% endif %}>Saved</option>
+        <option value="stale"{% if mode == 'stale' %} selected{% endif %}>Stale sources only</option>
+      </select>
+    </div>
+    <div class="col-sm-auto"><button class="btn btn-primary">Apply</button></div>
+  </form>
+
+  <section class="mb-4">
+    <h2 class="h4">Source freshness</h2>
+    <p class="text-body-secondary">A source is stale after 8 hours or when its latest attempt fails.</p>
+    <ul class="list-group">
+      {% for subscription, label, state, stale in freshness %}
+        <li class="list-group-item">
+          {{ subscription }} · {{ label }}
+          {% if stale %}<span class="badge text-bg-warning">Stale</span>{% else %}<span class="badge text-bg-success">Current</span>{% endif %}
+          {% if state.succeeded_at %} · {{ state.succeeded_at|date:"Y-m-d H:i" }} UTC{% endif %}
+          {% if state.rejected %} · {{ state.rejected }} invalid records omitted{% endif %}
+          {% if state.capped %} · Older records may be outside the collection limit{% endif %}
+        </li>
+      {% empty %}
+        <li class="list-group-item">No source status matches this view.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% if mode != 'stale' %}
+    <section>
+      <h2 class="h4">{% if mode == 'saved' %}Saved links{% else %}Recent links{% endif %}</h2>
+      <ul class="list-group">
+        {% for item in page %}
+          <li class="list-group-item d-flex flex-wrap gap-2 justify-content-between align-items-start">
+            <div class="item-text">
+              <a href="{{ item.url }}">{{ item.title }}</a>
+              <div class="small text-body-secondary">
+                {{ item.get_provider_display }} · {{ item.author }} · {{ item.published_at|date:"Y-m-d" }} UTC
+                {% if item.license_name %} · {{ item.license_name }}{% endif %}
+                {% if item.fixture %} · Fixture{% endif %}
+              </div>
+            </div>
+            <form method="post" action="{% url 'bookmark' team.pk item.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="mode" value="{{ mode }}">
+              {% if item.pk in saved %}
+                <button class="btn btn-outline-secondary btn-sm" name="action" value="remove" aria-label="Remove {{ item.title }} from saved links">Remove</button>
+              {% else %}
+                <button class="btn btn-outline-primary btn-sm" name="action" value="save" aria-label="Save {{ item.title }}">Save</button>
+              {% endif %}
+            </form>
+          </li>
+        {% empty %}
+          <li class="list-group-item">No links match this view.</li>
+        {% endfor %}
+      </ul>
+      {% if page.has_other_pages %}
+        <nav class="d-flex gap-3 mt-3" aria-label="Result pages">
+          {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+          <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}
