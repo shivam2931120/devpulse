@@ -22,7 +22,7 @@ The project uses one Django app, two GitHub workflows and six pinned runtime dep
 | --- | ---: |
 | Application code, settings and templates | 1,205 |
 | Tests | 319 |
-| Deployment and configuration | 210 |
+| Deployment and configuration | 212 |
 | Generated Django files and migrations | 198 |
 
-These are physical source lines, including blank lines and comments. The handwritten total is 1,734. The prompt's 850–1,350 line range is a guideline. The total includes the PostgreSQL tests, explicit ingestion failure handling, OAuth approval and the deploy and refresh workflows. Prose and vendored Bootstrap are excluded.
+These are physical source lines, including blank lines and comments. The handwritten total is 1,736. The prompt's 850–1,350 line range is a guideline. The total includes the PostgreSQL tests, explicit ingestion failure handling, OAuth approval and the deploy and refresh workflows. Prose and vendored Bootstrap are excluded.

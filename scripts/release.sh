@@ -30,6 +30,8 @@ gcloud run jobs deploy "${service}-sync" "${common[@]}" "${job[@]}" --args manag
 # Public invocation reaches the sign-in page. Dashboard access requires approved OAuth.
 gcloud run deploy "$service" "${common[@]}" --set-secrets "$web_secrets"  \
   --min-instances 0 --max-instances 4 --concurrency 8 --cpu 1 --memory 512Mi --port 8080  \
-  --startup-probe httpGet.path=/health/ --no-invoker-iam-check --quiet
+  --startup-probe tcpSocket.port=8080 --no-invoker-iam-check --quiet
 curl -fsS --retry 3 "https://${SERVICE_HOST}/health/"
 curl -fsS "https://${SERVICE_HOST}/login/" | awk '/Sign in with Google/ {found=1} END {exit !found}'
+demo_status=$(curl -sS -o /dev/null -w '%{http_code}' "https://${SERVICE_HOST}/demo/login/")
+[[ $demo_status == 404 ]]
