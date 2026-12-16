@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from hub.collectors import PAGE_LIMIT, FetchError, fetch
 from hub.fixtures_data import fixture_payload
+from hub.management.commands.sync_data import update_state
 from hub.models import Item, RawSnapshot, SourceState
 from hub.processing import normalize
 
@@ -74,6 +75,19 @@ class SyncTests(TransactionTestCase):
         self.assertEqual(count, 8)
         self.assertNotEqual(Item.objects.get(provider=snapshot.provider,
                                              external_id=str(original[0]["id"])).source_id, snapshot.pk)
+
+    def test_overlapping_attempts_keep_latest_status(self):
+        snapshot = RawSnapshot.objects.get(provider="dev", topic__slug="python")
+        older = timezone.now()
+        newer = older + timedelta(seconds=1)
+        deadline = newer + timedelta(minutes=5)
+        update_state(snapshot.topic, "dev", newer, "timeout", retry_at=deadline)
+        update_state(snapshot.topic, "dev", older, "", snapshot, older)
+        state = SourceState.objects.get(provider="dev", topic=snapshot.topic)
+        self.assertEqual(state.attempted_at, newer)
+        self.assertEqual(state.error, "timeout")
+        self.assertEqual(state.succeeded_at, older)
+        self.assertEqual(state.retry_at, deadline)
 
     @patch("hub.management.commands.sync_data.fetch")
     def test_partial_failure_keeps_data_and_stale_filter(self, fetch_mock):

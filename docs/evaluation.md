@@ -20,8 +20,8 @@ The cases below ran on Django 5.2 with PostgreSQL 17 using the local test suite.
 | 14 | HTML-encoded markup, unsafe URLs and a PR | Normalize and validate | Strip markup, reject URLs, ignore PR | Plain title retained, three unsafe URLs rejected and PR skipped | `test_normalization_strips_html_and_excludes_pull_requests` | Pass |
 | 15 | Member with saved Python item | Remove team's Python topic | Old link loses visibility | Saved result absent, old bookmark POST returned 404 | `test_private_bookmark_and_revocation` | Pass |
 | 16 | CSRF-enforcing client | Post bookmark without token | Deny | 403 | `test_csrf_blocks_forged_write` | Pass |
-
 | 17 | Mocked Stack provider backoff | Run two live-mode commands consecutively | Defer future provider calls until the deadline | First run made seven calls and deferred two pairs. Second made six calls and contacted no Stack endpoints. | `test_provider_backoff_persists_across_live_runs` | Pass |
+| 18 | Two provider attempts finish out of order | Record a newer timeout before an older success | Keep the latest error and the longer backoff while updating the last success | The newer timeout and deadline remained, and the older success was recorded | `test_overlapping_attempts_keep_latest_status` | Pass |
 
 ## Verification commands
 

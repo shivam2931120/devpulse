@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DataError, connection, transaction
+from django.db import DataError, transaction
 from django.db.models import Max
 from django.utils import timezone
 
@@ -12,17 +12,16 @@ from hub.fixtures_data import TOPICS, fixture_payload
 from hub.models import Provider, RawSnapshot, SourceState, Topic
 from hub.processing import process_snapshot, records_from
 
-SYNC_LOCK = 518640
-
-
 @transaction.atomic
 def update_state(topic, provider, attempted, error, snapshot=None, retry_at=None):
     state, _ = SourceState.objects.select_for_update().get_or_create(topic=topic, provider=provider)
-    state.attempted_at = attempted
-    state.error = error
-    if retry_at:
+    # Overlapping fetches can finish in a different order than they started.
+    if state.attempted_at is None or attempted >= state.attempted_at:
+        state.attempted_at = attempted
+        state.error = error
+    if retry_at and (state.retry_at is None or retry_at > state.retry_at):
         state.retry_at = retry_at
-    if snapshot:
+    if snapshot and (state.succeeded_at is None or attempted >= state.succeeded_at):
         state.succeeded_at = attempted
         state.rejected = snapshot.rejected
         state.capped = snapshot.capped
@@ -41,19 +40,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         offline = options["offline"]
         replay = options["replay"]
+        smoke = options["smoke"]
         if offline and not settings.DEMO:
             raise CommandError("Offline sync requires local demo mode.")
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_try_advisory_lock(%s)", [SYNC_LOCK])
-            if not cursor.fetchone()[0]:
-                raise CommandError("Another sync or replay is active.")
-        try:
-            self.run_sync(offline, replay, options["smoke"])
-        finally:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT pg_advisory_unlock(%s)", [SYNC_LOCK])
-
-    def run_sync(self, offline, replay, smoke):
         if replay is not None:
             snapshot = RawSnapshot.objects.filter(pk=replay).first()
             if not snapshot or snapshot.fixture and not settings.DEMO:
