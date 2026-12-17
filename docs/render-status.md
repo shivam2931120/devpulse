@@ -7,13 +7,13 @@ Repository: https://github.com/shivam2931120/devpulse
 
 ## Runtime and automation
 
-The existing web service and PostgreSQL database use Free plans. No billing method is required by this setup. The database's recorded expiry is 15 January 2027: submit by 1 January to fit a 14-day review period before that expiry. Free service suspension, quotas and provider outages mean availability cannot be guaranteed. Do not delete or suspend either resource during assessment.
+The existing web service and PostgreSQL database use Free plans. No billing method is required by this setup. The database's recorded expiry is 15 January 2027: submit by 31 December to fit a 14-day review period before that expiry. Free service suspension, quotas and provider outages mean availability cannot be guaranteed. Do not delete or suspend either resource during assessment.
 
-Google sign-in explicitly requests profile and email. The owner email is the intended Admin identity. Successful owner sign-in must still be confirmed in a real browser. Manager and Member need explicit owner-selected Google identities and provisioning; Google test users alone do not grant application roles.
+Google sign-in explicitly requests profile and email. The owner Admin record is active and has a bound Google subject, verified directly in the hosted database on 17 December. This confirms the account was connected through Google; browser checks of each role remain separate evidence. Manager and Member need explicit owner-selected Google identities and provisioning; Google test users alone do not grant application roles.
 
-GitHub Actions runs PostgreSQL tests and a dependency audit on pushes. Render is configured with `autoDeployTrigger: checksPass`; verify that future checked commits actually trigger deployments, because public-URL repositories may need a connected Git provider for automatic deploys. The GCP release remains disabled.
+GitHub Actions runs PostgreSQL tests and a dependency audit on pushes. Render is configured with `autoDeployTrigger: checksPass`; a successful CI run for commit b7f5cc7 automatically triggered Render deployment dep-dchtrhrl550s73fsnvbg on 17 December, confirming the integration works for this service. The GCP release remains disabled.
 
-The Refresh data workflow calls a machine-only HTTPS POST every four hours at minute 17 UTC. Its credential is stored as DEVPULSE_REFRESH_TOKEN in Render and GitHub Secrets. The endpoint denies missing or incorrect credentials, accepts no user provisioning inputs, and holds a PostgreSQL advisory lock against overlapping refreshes. Partial provider failure returns 503 after preserving prior data. Logs contain provider summaries, not OAuth codes or secrets. The Gunicorn request timeout is 120 seconds. Health is checked after each successful refresh.
+The Refresh data workflow calls a machine-only HTTPS POST every four hours at minute 17 UTC. Its credential is stored as DEVPULSE_REFRESH_TOKEN in Render and GitHub Secrets. The endpoint denies missing or incorrect credentials, accepts no user provisioning inputs, and holds a PostgreSQL advisory lock against overlapping refreshes. Partial provider failure returns 503 after preserving prior data. Logs contain provider summaries, not OAuth codes or secrets. The Gunicorn request timeout is 120 seconds. Health is checked even if the refresh fails.
 
 ## Evidence to retain
 
@@ -36,3 +36,21 @@ Do not include secrets, cookies, OAuth callback parameters or personal account d
 3:35–4:00: Explain bounded collection, free-service limitations and future improvements.
 
 Record with a real camera/microphone and inspect the video before submission. Do not claim unverified access or invent personal learning.
+
+## Database evidence (17 December 2026)
+
+The hosted database contained one active, Google-bound Admin approval; no Manager or Member approval yet. There were three raw snapshots (one per provider) and 65 normalized items: GitHub 5, Stack Overflow 30, DEV 30. All three initial source states had no recorded error. Evidence collection temporarily allowed only the operator IP and restored the previous empty external allow-list afterward.
+
+## Automated check evidence
+
+[Successful CI and dependency audit](https://github.com/shivam2931120/devpulse/actions/runs/50059209106) ran all 20 tests against PostgreSQL. The initial local suite passed 19 tests and the new machine-refresh authentication test also passed. Render automatically deployed the checked commit.
+
+## Live HTTP evidence
+
+The deployed dark login and CSS returned HTTP 200; the anonymous dashboard returned 302 to login; the local demo route returned 404; and an unauthenticated refresh request returned 403. The database health endpoint returned 200.
+
+## Live refresh evidence
+
+[First manual hosted refresh](https://github.com/shivam2931120/devpulse/actions/runs/50059593062) reached the authenticated endpoint. Stack Overflow and DEV each refreshed 30 items successfully; GitHub reported provider_throttle on Render's shared IP. The workflow correctly failed with HTTP 503 rather than reporting a complete refresh. The earlier GitHub catalog remains available. Configure a fine-grained, read-only public-repository token as GITHUB_SOURCE_TOKEN in Render, then retry after the recorded provider backoff expires. Do not use a token with private repository or write privileges for ingestion.
+
+The next naturally scheduled run is pending; workflow_dispatch evidence must not be presented as a scheduled event.

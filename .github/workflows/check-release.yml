@@ -68,4 +68,3 @@ jobs:
           service_account: ${{ vars.GCP_RELEASE_SA }}
       - uses: google-github-actions/setup-gcloud@v3
       - run: bash scripts/release.sh
-

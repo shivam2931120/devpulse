@@ -47,4 +47,5 @@ jobs:
             -X POST -H "Authorization: Bearer ${REFRESH_TOKEN}" \
             https://devpulse-shivam2931120.onrender.com/internal/refresh/
       - name: Check application health
+        if: always()
         run: curl --fail --silent --show-error https://devpulse-shivam2931120.onrender.com/health/
