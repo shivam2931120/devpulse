@@ -33,11 +33,13 @@ Hi,
 
 Here is my DevPulse submission for the AI Engineering Intern assignment.
 
-Live application — [verified URL]
-Public repository and evaluation — [GitHub URL]
+Live application — https://devpulse-shivam2931120.onrender.com/
+Public repository and evaluation — https://github.com/shivam2931120/devpulse
 Demo video — [video URL]
 
-Sign in with the approved Google accounts provided separately for each role. The application will remain available for 14 days from submission.
+Sign in with the approved Google accounts provided separately for each role. The service currently runs on Render Free. The documented hosting deviation requires your approval. The database is currently scheduled to expire on 15 January 2027; the final submission must confirm the complete 14-day review window.
 
 Thanks,
 Shivam
+
+Current deployment and remaining verification: [Render status](render-status.md).

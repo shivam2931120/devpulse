@@ -61,6 +61,6 @@ Team ID 1 is Platform on a fresh seed. Platform's seven-day totals are GitHub 2,
 
 ## Deployment and submission
 
-Cloud Run serves the Django app and runs migrations and collection as finite jobs. GitHub Actions checks each push, deploys checked main commits when enabled and triggers a refresh every four hours. The [operations guide](docs/operations.md) lists environment variables, cloud setup, live OAuth onboarding, data limits and recovery. Assessors use preapproved Google accounts and role assignments supplied privately once deployed.
+The current hosted fallback runs on Render Free; see [current status and recording script](docs/render-status.md). Cloud Run deployment scripts remain available as the original hosting plan. GitHub Actions checks each push, deploys checked main commits when enabled and triggers a refresh every four hours. The [operations guide](docs/operations.md) lists environment variables, cloud setup, live OAuth onboarding, data limits and recovery. Assessors use preapproved Google accounts and role assignments supplied privately once deployed.
 
 [Decision log](docs/decisions.md) · [Evaluation and safety](docs/evaluation.md) · [Submission and demo](docs/submission.md) · [Part C draft](docs/reflection.md) · [Requirement map](docs/requirements.md)

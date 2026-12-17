@@ -1,9 +1,12 @@
 from datetime import timedelta
+from io import StringIO
+from secrets import compare_digest
 
 from django.conf import settings
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.management import call_command, CommandError
 from django.core.paginator import Paginator
 from django.db import connection, OperationalError
 from django.db.models import Count
@@ -11,6 +14,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
+from django.views.decorators.csrf import csrf_exempt
 
 from .forms import TopicsForm
 from .models import Bookmark, Profile, Provider, SourceState, Team
@@ -18,6 +22,31 @@ from .permissions import profile_for, selected_team, visible_items
 
 STALE_AFTER = timedelta(hours=8)
 PAGE_SIZE = 10
+
+
+@csrf_exempt
+@require_POST
+def refresh_data(request):
+    """Machine-only refresh; a separate secret never grants browser access."""
+    import os
+    token = os.getenv("DEVPULSE_REFRESH_TOKEN", "")
+    if not token or not compare_digest(request.headers.get("Authorization", ""), f"Bearer {token}"):
+        return JsonResponse({"status": "denied"}, status=403)
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(721816)")
+        locked = cursor.fetchone()[0]
+    if not locked:
+        return JsonResponse({"status": "busy"}, status=409)
+    try:
+        output = StringIO()
+        try:
+            call_command("sync_data", stdout=output)
+        except CommandError:
+            return JsonResponse({"status": "partial_failure", "result": output.getvalue()}, status=503)
+        return JsonResponse({"status": "ok", "result": output.getvalue()})
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(721816)")
 
 
 @require_safe

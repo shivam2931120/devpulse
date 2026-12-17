@@ -30,3 +30,21 @@ jobs:
         env:
           PROJECT: ${{ vars.GCP_PROJECT }}
           REGION: ${{ vars.GCP_REGION }}
+
+  render-refresh:
+    if: github.ref == 'refs/heads/main' && vars.RENDER_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: devpulse-render
+      cancel-in-progress: false
+    steps:
+      - name: Refresh the hosted catalog
+        env:
+          REFRESH_TOKEN: ${{ secrets.DEVPULSE_REFRESH_TOKEN }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 180 \
+            -X POST -H "Authorization: Bearer ${REFRESH_TOKEN}" \
+            https://devpulse-shivam2931120.onrender.com/internal/refresh/
+      - name: Check application health
+        run: curl --fail --silent --show-error https://devpulse-shivam2931120.onrender.com/health/

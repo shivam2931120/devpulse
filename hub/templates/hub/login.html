@@ -1,8 +1,17 @@
 {% extends 'hub/base.html' %}
 {% block title %}Sign in · DevPulse{% endblock %}
 {% block content %}
+  <div class="login-layout">
+  <section class="login-intro">
+    <span class="eyebrow">THE TEAM READING BOARD</span>
+    <h1>Keep up.<br>Cut through<br><span class="outline-text">the noise.</span></h1>
+    <p>Your team’s topics. Three developer sources. One place to stay in the loop.</p>
+    <div class="source-tags"><span>GitHub ↗</span><span>Stack Overflow ↗</span><span>DEV Community ↗</span></div>
+    <div class="intro-note"><span aria-hidden="true">ϟ</span> Find something useful. Save it for later.</div>
+  </section>
   <section class="card p-4 login-panel">
-    <h1 class="h3">Sign in to DevPulse</h1>
+    <span class="eyebrow">YOUR WORKSPACE</span>
+    <h2>Sign in to DevPulse<span class="accent">.</span></h2>
     <p>Read recent updates for your team’s topics and save links for later.</p>
     {% if form %}
       <form method="post">
@@ -24,5 +33,7 @@
         <p>Sign-in is unavailable. Contact the DevPulse administrator.</p>
       {% endif %}
     {% endif %}
+    <p class="login-footnote">Access is available to approved team accounts.</p>
   </section>
+  </div>
 {% endblock %}

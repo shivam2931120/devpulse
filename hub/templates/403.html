@@ -1,6 +1,9 @@
 {% extends 'hub/base.html' %}
 {% block content %}
+  <section class="card error-panel">
+  <span class="eyebrow">403 / RESTRICTED ACCESS</span>
   <h1>Access denied</h1>
   <p>Your account lacks permission to open this page or perform this action.</p>
   <a href="{% url 'dashboard' %}">Return to the dashboard</a>
+  </section>
 {% endblock %}

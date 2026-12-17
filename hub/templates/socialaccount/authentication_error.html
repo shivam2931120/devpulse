@@ -1,0 +1,10 @@
+{% extends 'hub/base.html' %}
+{% block title %}Sign-in failed · DevPulse{% endblock %}
+{% block content %}
+<section class="card error-panel">
+  <span class="eyebrow">SIGN-IN / TRY AGAIN</span>
+  <h1>Let’s try that again.</h1>
+  <p>Google sign-in could not be completed. Start a fresh sign-in and use your approved team account.</p>
+  <a class="btn btn-primary" href="{% url 'login' %}">Return to sign in ↗</a>
+</section>
+{% endblock %}

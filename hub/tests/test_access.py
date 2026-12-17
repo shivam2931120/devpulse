@@ -82,9 +82,11 @@ class DashboardTests(TestCase):
         self.client.post(path, {"action": "remove"})
         self.assertTrue(Bookmark.objects.filter(pk=mira_bookmark.pk).exists())
         self.sign_in("demo-mira")
-        self.assertContains(self.client.get("/?mode=saved"), stack_item.url)
+        saved = self.client.get("/?mode=saved")
+        self.assertContains(saved, stack_item.title)
+        self.assertNotContains(saved, stack_item.url)
         self.platform.topics.remove(Topic.objects.get(slug="python"))
-        self.assertNotContains(self.client.get("/?mode=saved"), stack_item.url)
+        self.assertNotContains(self.client.get("/?mode=saved"), stack_item.title)
         self.assertEqual(self.client.post(path, {"action": "remove"}).status_code, 404)
 
     def test_csrf_blocks_forged_write(self):

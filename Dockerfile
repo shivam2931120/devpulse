@@ -8,4 +8,4 @@ COPY config config
 COPY hub hub
 RUN DJANGO_SECRET_KEY=build-placeholder PGPASSWORD=build-placeholder python manage.py collectstatic --no-input
 USER 65532:65532
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "4", "--access-logfile", "-", "--access-logformat", "%(m)s %(U)s %(s)s %(D)s", "config.wsgi:application"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "4", "--timeout", "120", "--access-logfile", "-", "--access-logformat", "%(m)s %(U)s %(s)s %(D)s", "config.wsgi:application"]

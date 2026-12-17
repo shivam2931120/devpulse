@@ -1,10 +1,11 @@
 {% extends 'hub/base.html' %}
 {% block content %}
+  <span class="eyebrow">YOUR WORKSPACE / OVERVIEW</span>
   <h1>{% if team %}{{ team.name }}{% else %}Team dashboard{% endif %}</h1>
   <p class="text-body-secondary">{{ team.organisation.name }} · {{ profile.get_role_display }}</p>
   {% if profile.role == 'admin' %}
     <p><a href="{% url 'admin:index' %}">Administration</a></p>
-    <nav aria-label="Teams" class="d-flex gap-3 flex-wrap mb-3">
+    <nav aria-label="Teams" class="d-flex gap-3 flex-wrap mb-3 team-nav">
       {% for option in teams %}
         <a href="{% url 'team-dashboard' option.pk %}">{{ option }}</a>
       {% endfor %}
@@ -13,7 +14,7 @@
     <p><a href="{% url 'team-topics' team.pk %}">Manage topics</a></p>
   {% endif %}
 
-  <div class="row g-3 mb-3">
+  <div class="row g-3 mb-3 stats-grid">
     {% for label, total, week in counts %}
       <div class="col-sm">
         <section class="card p-3 h-100">
@@ -27,7 +28,7 @@
     {% if last_updated %}{{ last_updated|date:"Y-m-d H:i" }} UTC{% else %}Pending{% endif %}
   </p>
 
-  <form method="get" class="row g-3 align-items-end mb-4">
+  <form method="get" class="row g-3 align-items-end mb-4 filter-panel">
     <div class="col-sm">
       <label class="form-label" for="topic">Topic</label>
       <select class="form-select" name="topic" id="topic">
@@ -82,7 +83,11 @@
         {% for item in page %}
           <li class="list-group-item d-flex flex-wrap gap-2 justify-content-between align-items-start">
             <div class="item-text">
-              <a href="{{ item.url }}">{{ item.title }}</a>
+              {% if item.fixture %}
+                <span>{{ item.title }}</span>
+              {% else %}
+                <a href="{{ item.url }}">{{ item.title }}</a>
+              {% endif %}
               <div class="small text-body-secondary">
                 {{ item.get_provider_display }} · {{ item.author }} · {{ item.published_at|date:"Y-m-d" }} UTC
                 {% if item.license_name %} · {{ item.license_name }}{% endif %}

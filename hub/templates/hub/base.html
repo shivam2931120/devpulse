@@ -1,6 +1,6 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,15 +8,16 @@
   <link rel="stylesheet" href="{% static 'hub/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'hub/site.css' %}">
 </head>
-<body class="bg-body-tertiary">
+<body>
   <a class="visually-hidden-focusable" href="#main">Skip to content</a>
-  <header class="bg-dark text-white">
+  <header class="site-header">
     <nav class="container py-3 d-flex justify-content-between align-items-center" aria-label="Main">
-      <a class="text-white fw-semibold text-decoration-none fs-4" href="{% url 'dashboard' %}">DevPulse</a>
+      <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark" aria-hidden="true">ϟ</span>DevPulse<span class="brand-period">.</span></a>
+      <span class="header-note">YOUR TEAM. IN THE KNOW.</span>
       {% if user.is_authenticated %}
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
-          <button class="btn btn-outline-light btn-sm">Sign out</button>
+          <button class="btn btn-outline-light btn-sm">Sign out <span aria-hidden="true">↗</span></button>
         </form>
       {% endif %}
     </nav>
@@ -24,5 +25,6 @@
   <main id="main" class="container py-4" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
+  <footer class="site-footer container"><span>DevPulse — a little less noise.</span><span>GitHub · Stack Overflow · DEV Community</span></footer>
 </body>
 </html>
