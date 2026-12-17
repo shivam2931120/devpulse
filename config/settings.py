@@ -94,6 +94,7 @@ SOCIALACCOUNT_ADAPTER = "hub.adapter.ApprovedGoogleAdapter"
 GOOGLE_ENABLED = bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET"))
 SOCIALACCOUNT_PROVIDERS = {
     "google": {
+        "SCOPE": ["profile", "email"],
         "OAUTH_PKCE_ENABLED": True,
         "APP": {
             "client_id": os.getenv("GOOGLE_CLIENT_ID", ""),
