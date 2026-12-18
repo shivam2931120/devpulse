@@ -41,10 +41,12 @@ flowchart LR
     Browser --> Django
     Django --> Google[Google sign-in]
     Django --> DB[(PostgreSQL)]
-    Actions[GitHub Actions] --> Job[Cloud Run sync job]
-    Actions --> Django
-    GitHub & StackOverflow & DEV --> Job
-    Job --> DB
+    Actions[GitHub Actions] --> Refresh[Authenticated Render refresh endpoint]
+    Actions --> CI[PostgreSQL tests and audit]
+    CI --> Deploy[Render deploy after checks pass]
+    Deploy --> Django
+    GitHub & StackOverflow & DEV --> Refresh
+    Refresh --> DB
 ```
 
 PostgreSQL stores relational membership and bookmarks alongside raw JSON. An organisation has teams, teams subscribe to topics, and items may have multiple topics. A source payload is retained separately and linked from each cleaned item. Provider plus external ID identifies an item. A unique user-item pair identifies a bookmark. The automatic foreign-key and join-table indexes support scoping, and the item date and ID index supports stable newest-first ordering. [Schema](hub/models.py) · [Parameterized SQL and ORM comparison](hub/management/commands/team_summary.py)
@@ -61,6 +63,6 @@ Team ID 1 is Platform on a fresh seed. Platform's seven-day totals are GitHub 2,
 
 ## Deployment and submission
 
-The current hosted fallback runs on Render Free; see [current status and recording script](docs/render-status.md). Cloud Run deployment scripts remain available as the original hosting plan. GitHub Actions checks each push, deploys checked main commits when enabled and triggers a refresh every four hours. The [operations guide](docs/operations.md) lists environment variables, cloud setup, live OAuth onboarding, data limits and recovery. Assessors use preapproved Google accounts and role assignments supplied privately once deployed.
+Render Free is the approved deployment platform (approval reported by Shivam on 18 December 2026). Render builds the Docker image after GitHub checks pass and serves Django with a managed Render PostgreSQL database. GitHub Actions calls the authenticated refresh endpoint every four hours. Google Cloud is used only for OAuth client configuration. See the [operations guide](docs/operations.md) and [live evidence](docs/render-status.md).
 
 [Decision log](docs/decisions.md) · [Evaluation and safety](docs/evaluation.md) · [Submission and demo](docs/submission.md) · [Part C draft](docs/reflection.md) · [Requirement map](docs/requirements.md)

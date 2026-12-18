@@ -1,6 +1,6 @@
 # Render release and submission status
 
-Updated 17 December 2026. This documents the Render fallback; employer approval for this hosting deviation remains outside this work.
+Updated 18 December 2026. Render hosting was approved, as reported by Shivam in this session. This is the primary deployment path. The approval message itself is retained by the owner.
 
 Application: https://devpulse-shivam2931120.onrender.com/
 Repository: https://github.com/shivam2931120/devpulse
@@ -11,7 +11,7 @@ The existing web service and PostgreSQL database use Free plans. No billing meth
 
 Google sign-in explicitly requests profile and email. The owner Admin record is active and has a bound Google subject, verified directly in the hosted database on 17 December. This confirms the account was connected through Google; browser checks of each role remain separate evidence. Manager and Member need explicit owner-selected Google identities and provisioning; Google test users alone do not grant application roles.
 
-GitHub Actions runs PostgreSQL tests and a dependency audit on pushes. Render is configured with `autoDeployTrigger: checksPass`; a successful CI run for commit b7f5cc7 automatically triggered Render deployment dep-dchtrhrl550s73fsnvbg on 17 December, confirming the integration works for this service. The GCP release remains disabled.
+GitHub Actions runs PostgreSQL tests and a dependency audit on pushes. Render is configured with `autoDeployTrigger: checksPass`; a successful CI run for commit b7f5cc7 automatically triggered Render deployment dep-dchtrhrl550s73fsnvbg on 17 December, confirming the integration works for this service. The active workflows now use Render exclusively; prior GCP instructions are archived.
 
 The Refresh data workflow calls a machine-only HTTPS POST every four hours at minute 17 UTC. Its credential is stored as DEVPULSE_REFRESH_TOKEN in Render and GitHub Secrets. The endpoint denies missing or incorrect credentials, accepts no user provisioning inputs, and holds a PostgreSQL advisory lock against overlapping refreshes. Partial provider failure returns 503 after preserving prior data. Logs contain provider summaries, not OAuth codes or secrets. The Gunicorn request timeout is 120 seconds. Health is checked even if the refresh fails.
 
@@ -28,7 +28,7 @@ Do not include secrets, cookies, OAuth callback parameters or personal account d
 
 ## Four-minute recording script
 
-0:00–0:25: Face visible, introduce the team reading board and disclose Render hosting.
+0:00–0:25: Face visible, introduce the team reading board and mention the approved Render hosting.
 0:25–1:15: Manager Google sign-in, subscribed topics, source counts and topic update; restore the subscription.
 1:15–2:00: Member Google sign-in, source filter, save/remove a link, Saved view.
 2:00–2:35: Show source freshness and explain partial failure preserves existing data. Clearly label any local failure simulation.
@@ -53,4 +53,4 @@ The deployed dark login and CSS returned HTTP 200; the anonymous dashboard retur
 
 [First manual hosted refresh](https://github.com/shivam2931120/devpulse/actions/runs/50059593062) reached the authenticated endpoint. Stack Overflow and DEV each refreshed 30 items successfully; GitHub reported provider_throttle on Render's shared IP. The workflow correctly failed with HTTP 503 rather than reporting a complete refresh. The earlier GitHub catalog remains available. Configure a fine-grained, read-only public-repository token as GITHUB_SOURCE_TOKEN in Render, then retry after the recorded provider backoff expires. Do not use a token with private repository or write privileges for ingestion.
 
-The next naturally scheduled run is pending; workflow_dispatch evidence must not be presented as a scheduled event.
+Scheduled runs have now occurred. Run 50231775895 on 18 December failed during refresh, while its independent health check passed: https://github.com/shivam2931120/devpulse/actions/runs/50231775895 . This is genuine schedule evidence, not evidence of a fully successful refresh.

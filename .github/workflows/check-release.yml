@@ -1,4 +1,4 @@
-name: Check and release
+name: Check Render release
 on: push
 permissions:
   contents: read
@@ -37,34 +37,3 @@ jobs:
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
       - run: python manage.py test
-
-  release:
-    if: github.ref == 'refs/heads/main' && vars.CLOUD_RELEASE_ENABLED == 'true'
-    needs: check
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment: production
-    concurrency:
-      group: devpulse-cloud
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      PROJECT: ${{ vars.GCP_PROJECT }}
-      REGION: ${{ vars.GCP_REGION }}
-      REGISTRY: ${{ vars.GCP_REGISTRY }}
-      SQL_INSTANCE: ${{ vars.GCP_SQL_INSTANCE }}
-      RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
-      SERVICE_HOST: ${{ vars.GCP_SERVICE_HOST }}
-      DJANGO_KEY_VERSION: ${{ vars.DJANGO_KEY_VERSION }}
-      DB_PASSWORD_VERSION: ${{ vars.DB_PASSWORD_VERSION }}
-      GOOGLE_SECRET_VERSION: ${{ vars.GOOGLE_SECRET_VERSION }}
-    steps:
-      - uses: actions/checkout@v6
-      - uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.GCP_RELEASE_PROVIDER }}
-          service_account: ${{ vars.GCP_RELEASE_SA }}
-      - uses: google-github-actions/setup-gcloud@v3
-      - run: bash scripts/release.sh

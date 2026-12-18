@@ -8,7 +8,7 @@
 | 0:30–1:20 | Sign in as the Manager. Show team name, three sources and the seven-day counts. Change a subscription, show the result and restore it. |
 | 1:20–2:15 | In a second browser profile sign in as a Member. Filter to a provider, save an item, then open Saved. Briefly show the separate role. |
 | 2:15–3:00 | Show the controlled local timeout test and its stale result. Label this as a local simulation, with prior public links preserved. |
-| 3:00–4:20 | Show the Cloud Run service, refresh job execution, sanitized logs, Cloud SQL instance and aggregate/raw-vs-cleaned table counts. Show the CI release run and immutable revision digest. |
+| 3:00–4:20 | Show the Render service and Postgres instance, the checked commit and deployment, GitHub scheduled refresh runs, sanitized provider results and aggregate/raw-vs-cleaned counts. Distinguish failing refresh runs from successful health checks. |
 | 4:20–4:40 | Recap visibility, bounded collection and the scale assumptions. |
 
 Rehearse with isolated browser profiles, approved identities, clear audio and face visible. Close unrelated tabs and turn off notifications. Use synthetic team names and show only counts or synthetic fixture payloads during the database tour. Keep passwords, callback URLs with OAuth parameters, personal emails, account data and secret values off screen. Shivam records and reviews the video himself.
@@ -37,7 +37,7 @@ Live application — https://devpulse-shivam2931120.onrender.com/
 Public repository and evaluation — https://github.com/shivam2931120/devpulse
 Demo video — [video URL]
 
-Sign in with the approved Google accounts provided separately for each role. The service currently runs on Render Free. The documented hosting deviation requires your approval. The database is currently scheduled to expire on 15 January 2027; the final submission must confirm the complete 14-day review window.
+Sign in with the approved Google accounts provided separately for each role. The service currently runs on Render Free. Render hosting has been approved. The database is currently scheduled to expire on 15 January 2027; the final submission must confirm the complete 14-day review window.
 
 Thanks,
 Shivam
