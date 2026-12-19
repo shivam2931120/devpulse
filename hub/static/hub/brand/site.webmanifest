@@ -1,0 +1,16 @@
+{
+  "name": "DevPulse",
+  "short_name": "DevPulse",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#171e19",
+  "theme_color": "#171e19",
+  "icons": [
+    {
+      "src": "devpulse-icon.png",
+      "sizes": "2048x2048",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

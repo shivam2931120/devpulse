@@ -1,8 +1,10 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views
 
 urlpatterns = [
+    path("favicon.ico", RedirectView.as_view(url="/static/hub/brand/devpulse-icon.png", permanent=False)),
     path("", views.dashboard, name="dashboard"),
     path("login/", views.login_page, name="login"),
     path("logout/", views.sign_out, name="logout"),

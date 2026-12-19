@@ -25,10 +25,9 @@ p { color: var(--sage); }
 .eyebrow { display: block; color: var(--sage); font-size: .7rem; font-weight: 700; letter-spacing: .16em; }
 .site-header { position: sticky; top: 0; z-index: 10; background: var(--charcoal); border-bottom: 2px solid var(--black); }
 .site-header nav { min-height: 80px; gap: 1rem; }
-.brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--white); font-size: 1.65rem; line-height: 1; text-decoration: none; }
+.brand { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--white); line-height: 1; text-decoration: none; }
 .brand:hover { color: var(--yellow); }
-.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--black); background: var(--yellow); color: var(--black); font: 800 2rem/1 'Cabinet Grotesk', sans-serif; box-shadow: var(--shadow); }
-.brand-period { margin-left: -.6rem; color: var(--yellow); }
+.brand-logo { display: block; width: 210px; height: 68px; object-fit: cover; object-position: center; }
 .header-note { margin-left: auto; color: var(--sage); font-size: .65rem; font-weight: 700; letter-spacing: .15em; }
 #main { max-width: 1120px; min-height: calc(100vh - 170px); padding-top: 3rem !important; padding-bottom: 4rem !important; }
 .site-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem; padding-bottom: 1.2rem; border-top: 2px solid var(--black); color: var(--sage); font-size: .75rem; }
@@ -93,6 +92,7 @@ input:focus, select:focus, textarea:focus, .form-control:focus, .form-select:foc
   .login-intro h1 { font-size: 3.5rem; }
   .login-panel { max-width: none; }
   .header-note { display: none; }
+  .brand-logo { width: 175px; height: 57px; }
   .site-footer { flex-direction: column; gap: .3rem; }
   #main { padding-top: 2rem !important; }
 }
