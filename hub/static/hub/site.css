@@ -62,6 +62,11 @@ input:focus, select:focus, textarea:focus, .form-control:focus, .form-select:foc
 .text-bg-success { background: var(--sage) !important; color: var(--black) !important; }
 .team-nav a { border: 2px solid var(--black); padding: .35rem .75rem; border-radius: 4px; color: var(--sage); font-size: .8rem; text-decoration: none; }
 .team-nav a:hover { background: var(--sage); color: var(--black); }
+.active-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; margin: -.5rem 0 1.75rem; }
+.filter-chip { display: inline-flex; align-items: center; gap: .75rem; max-width: 100%; overflow-wrap: anywhere; padding: .45rem .75rem; border: 2px solid var(--black); border-radius: 6px; background: var(--sage); color: var(--black); box-shadow: var(--shadow); text-decoration: none; font-size: .8rem; font-weight: 700; transition: transform .18s ease, box-shadow .18s ease; }
+.filter-chip:hover { transform: translate(4px, 4px); box-shadow: none; background: var(--yellow); color: var(--black); }
+.clear-filters { padding: .45rem .6rem; border: 2px solid transparent; border-radius: 6px; font-size: .8rem; }
+.result-count { margin-left: .5rem; color: var(--sage); font: 500 .8rem/1.5 'Satoshi', sans-serif; letter-spacing: 0; white-space: nowrap; }
 .login-layout { display: grid; grid-template-columns: 1.1fr 1fr; gap: 4rem; align-items: center; min-height: 65vh; padding: 2rem 0; }
 .login-intro h1 { margin: 1.1rem 0 1.5rem; font-size: clamp(3.5rem, 6vw, 5.5rem); line-height: .98; }
 .outline-text { color: transparent; -webkit-text-stroke: 1px var(--yellow); }

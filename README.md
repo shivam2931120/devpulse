@@ -1,6 +1,6 @@
 # DevPulse
 
-DevPulse gives engineering teams one reading board for recent GitHub issues, Stack Overflow questions and DEV Community articles. A manager chooses the team's topics. Members can save links privately. The freshness view shows when a source needs attention.
+DevPulse gives engineering teams one reading board for recent GitHub issues, Stack Overflow questions and DEV Community articles. A manager chooses the team's topics. Members can save links privately. Keyword search matches titles or authors within the permitted team feed; removable filter chips and Clear filters make browsing easier. The freshness view shows when a source needs attention.
 
 ## Run on Linux
 

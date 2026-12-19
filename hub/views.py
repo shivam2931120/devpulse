@@ -9,8 +9,8 @@ from django.core.exceptions import PermissionDenied
 from django.core.management import call_command, CommandError
 from django.core.paginator import Paginator
 from django.db import connection, OperationalError
-from django.db.models import Count
-from django.http import JsonResponse
+from django.db.models import Count, Q
+from django.http import JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -82,6 +82,7 @@ def dashboard(request, team_id=None):
     topic = request.GET.get("topic", "")
     provider = request.GET.get("provider", "")
     mode = request.GET.get("mode", "")
+    search = request.GET.get("q", "").strip()[:200]
     now = timezone.now()
     total = dict(items.order_by().values("provider").annotate(n=Count("pk", distinct=True)).values_list("provider", "n"))
     week = dict(items.filter(published_at__gte=now - timedelta(days=7), published_at__lte=now)
@@ -103,15 +104,36 @@ def dashboard(request, team_id=None):
         items = items.filter(provider=provider)
     if mode == "saved":
         items = items.filter(pk__in=bookmarks.values("item_id"))
+    if search:
+        items = items.filter(Q(title__icontains=search) | Q(author__icontains=search))
     page = Paginator(items.order_by("-published_at", "-pk"), PAGE_SIZE).get_page(request.GET.get("page"))
     saved = set(bookmarks.filter(item__in=page.object_list).values_list("item_id", flat=True))
     filters = request.GET.copy()
-    filters.pop("page", None)
+    for key in list(filters):
+        if key not in {"topic", "provider", "mode", "q"} or not filters.get(key):
+            filters.pop(key, None)
+    if search:
+        filters["q"] = search
+    else:
+        filters.pop("q", None)
+    active_filters = []
+    labels = {"topic": "Topic", "provider": "Source", "mode": "View", "q": "Search"}
+    display_values = {**dict(Provider.choices), "saved": "Saved", "stale": "Stale sources only"}
+    for key in ("topic", "provider", "mode", "q"):
+        value = filters.get(key, "")
+        if value:
+            remaining = filters.copy()
+            remaining.pop(key, None)
+            query = remaining.urlencode()
+            active_filters.append((labels[key], display_values.get(value, value),
+                                   f"?{query}" if query else request.path))
     return render(request, "hub/dashboard.html", {
         "profile": profile, "team": team, "topics": topics, "provider": provider,
         "topic": topic, "mode": mode, "providers": Provider.choices, "page": page,
         "counts": [(label, total.get(key, 0), week.get(key, 0)) for key, label in Provider.choices],
         "freshness": freshness, "saved": saved, "filters": filters.urlencode(),
+        "active_filters": active_filters,
+        "search": search,
         "teams": Team.objects.select_related("organisation") if profile.role == Profile.Role.ADMIN else (),
         "last_updated": max((row.succeeded_at for row in states.values() if row.succeeded_at), default=None),
     })
@@ -129,8 +151,16 @@ def bookmark(request, team_id, item_id):
     else:
         raise PermissionDenied
     destination = redirect("team-dashboard", team_id=team.pk)
-    if request.POST.get("mode") == "saved":
-        destination["Location"] += "?mode=saved"
+    posted_filters = QueryDict(request.POST.get("filters", ""))
+    return_filters = QueryDict(mutable=True)
+    for key in ("topic", "provider", "mode", "q"):
+        value = posted_filters.get(key, "").strip()[:200]
+        if value:
+            return_filters[key] = value
+    if not return_filters and request.POST.get("mode") == "saved":
+        return_filters["mode"] = "saved"
+    if return_filters:
+        destination["Location"] += "?" + return_filters.urlencode()
     return destination
 
 

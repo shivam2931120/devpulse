@@ -115,6 +115,57 @@ class DashboardTests(TestCase):
         self.assertEqual(len(response.context["page"].object_list), 3)
         self.assertContains(response, "Page 2 of 2")
 
+    def test_filter_chips_remove_one_filter_and_keep_team(self):
+        self.sign_in("demo-mira")
+        path = reverse("team-dashboard", args=[self.platform.pk])
+        response = self.client.get(path, {"topic": "python", "provider": "dev", "mode": "saved", "page": 3})
+        chips = response.context["active_filters"]
+        self.assertEqual(len(chips), 3)
+        from urllib.parse import parse_qs, urlsplit
+        for label, value, target in chips:
+            query = parse_qs(urlsplit(target).query)
+            removed = {"Topic": "topic", "Source": "provider", "View": "mode"}[label]
+            self.assertNotIn(removed, query)
+            self.assertNotIn("page", query)
+            self.assertEqual(len(query), 2)
+        self.assertContains(response, f'class="clear-filters" href="{path}"')
+        self.assertNotContains(self.client.get(path), 'aria-label="Active filters"')
+
+    def test_search_matches_title_author_and_keeps_team_and_saved_scope(self):
+        item = Item.objects.get(provider="github", external_id="401")
+        item.title = "Distinctive release notes"
+        item.author = "UniqueMaintainer"
+        item.save()
+        self.sign_in("demo-mira")
+        for query in (" RELEASE notes ", "uniquemaintainer"):
+            response = self.client.get("/", {"q": query, "topic": "python", "provider": "github"})
+            self.assertEqual([row.pk for row in response.context["page"]], [item.pk])
+            self.assertEqual(len(response.context["active_filters"]), 3)
+        self.assertEqual(self.client.get("/", {"q": "Distinctive", "mode": "saved"}).context["page"].paginator.count, 0)
+        self.sign_in("demo-lee")
+        self.assertEqual(self.client.get("/", {"q": "Distinctive"}).context["page"].paginator.count, 0)
+        self.sign_in("demo-mira")
+        response = self.client.get("/", {"q": '<script>alert("x")</script>'})
+        self.assertNotContains(response, '<script>alert("x")</script>')
+        self.assertEqual(response.context["page"].paginator.count, 0)
+
+    def test_search_pagination_and_bookmark_return_keep_filters(self):
+        from urllib.parse import urlencode, parse_qs, urlsplit
+        self.sign_in("demo-mira")
+        item = Item.objects.get(provider="github", external_id="401")
+        for number in range(12):
+            extra = Item.objects.create(provider="github", external_id=f"search-{number}",
+                title=f"Searchable result {number}", author="search-author", published_at=item.published_at,
+                source=item.source, url=item.url, fixture=True)
+            extra.topics.add(Topic.objects.get(slug="python"))
+        filters = {"q": "Searchable", "topic": "python", "provider": "github"}
+        response = self.client.get("/", {**filters, "page": 2})
+        self.assertEqual(len(response.context["page"]), 2)
+        self.assertEqual(parse_qs(response.context["filters"]), {k: [v] for k, v in filters.items()})
+        target = reverse("bookmark", args=[self.platform.pk, item.pk])
+        response = self.client.post(target, {"action": "save", "filters": urlencode(filters)})
+        self.assertEqual(parse_qs(urlsplit(response["Location"]).query), {k: [v] for k, v in filters.items()})
+
     def test_oauth_requires_active_approved_verified_identity_and_pins_subject(self):
         request = RequestFactory().get("/accounts/google/login/callback/")
         request.user = AnonymousUser()
