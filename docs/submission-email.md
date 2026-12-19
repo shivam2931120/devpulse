@@ -1,22 +1,25 @@
-Subject: DevPulse — AI Engineering Intern assignment submission
+To: [use the recipient specified by your recruiter]
+Subject: DevPulse — AI Engineering Intern assignment submission — Shivam
 
 Hi,
 
-Please find my DevPulse assignment materials below:
+Please find my DevPulse assignment submission below:
 
-Application: https://devpulse-shivam2931120.onrender.com/
-Public repository: https://github.com/shivam2931120/devpulse
-CI verification: https://github.com/shivam2931120/devpulse/actions/runs/50059209106
-Demo video: [add the reviewed recording URL]
+Live application: https://devpulse-shivam2931120.onrender.com/
+Public GitHub repository: https://github.com/shivam2931120/devpulse
+Demo video: [PASTE YOUR SHAREABLE VIDEO LINK]
+Part C reflection: attached (Part-C-Reflection.pdf)
 
-DevPulse collects GitHub issues, Stack Overflow questions and DEV Community articles for team-selected topics. It includes Google sign-in, Admin/Manager/Member permissions, source freshness indicators, filters and private bookmarks. Raw provider responses are retained separately from normalized records.
+DevPulse brings GitHub issues, Stack Overflow questions and DEV Community articles into a team-scoped reading board, with Google sign-in, role-based permissions, filters, source freshness indicators and private bookmarks. The repository includes setup instructions, migrations, tests, evaluation and operations documentation.
 
-The deployment uses Render Free, as approved. Current operational evidence and limitations are documented in docs/render-status.md, including GitHub throttling on the shared hosting IP. The free PostgreSQL database currently expires on 15 January 2027; I will confirm the full 14-day review window against the final submission date.
+The application is hosted on Render, as approved. Verification evidence includes:
+CI checks: https://github.com/shivam2931120/devpulse/actions/runs/50308835730
+Successful manual refresh: https://github.com/shivam2931120/devpulse/actions/runs/50311656878
+Successful scheduled refresh: https://github.com/shivam2931120/devpulse/actions/runs/50447488586
 
-Approved role-specific Google accounts will be provided privately after provisioning and verification. The personal reflection and video will accompany the final submission.
+Please sign in with the approved Google assessment accounts. If another assessor needs access, please share their Google email address so I can assign the appropriate role.
+
+I will keep the deployment available throughout the 14-day review period. The current database expiry is 15 January 2027, covering a review period through 3 January 2027 for a 20 December submission.
 
 Thanks,
 Shivam
-
----
-Draft: do not send before replacing the video placeholder, finishing the personal reflection and validating assessor accounts. No recipient is inferred.
