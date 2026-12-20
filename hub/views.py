@@ -82,6 +82,8 @@ def dashboard(request, team_id=None):
     topic = request.GET.get("topic", "")
     provider = request.GET.get("provider", "")
     mode = request.GET.get("mode", "")
+    if mode not in {"", "saved", "stale"}:
+        mode = ""
     search = request.GET.get("q", "").strip()[:200]
     now = timezone.now()
     total = dict(items.order_by().values("provider").annotate(n=Count("pk", distinct=True)).values_list("provider", "n"))
@@ -96,6 +98,7 @@ def dashboard(request, team_id=None):
             if mode != "stale" or stale:
                 freshness.append((subscription, label, state, stale))
     bookmarks = Bookmark.objects.filter(user=request.user)
+    saved_count = bookmarks.filter(item__in=visible_items(team)).count()
     if topic:
         if topic not in {subscription.slug for subscription in topics}:
             raise PermissionDenied
@@ -116,6 +119,21 @@ def dashboard(request, team_id=None):
         filters["q"] = search
     else:
         filters.pop("q", None)
+    if mode:
+        filters["mode"] = mode
+    else:
+        filters.pop("mode", None)
+    tabs = []
+    for tab_mode, label in (("", "Recent links"), ("saved", "Saved links"), ("stale", "Stale sources")):
+        tab_filters = filters.copy()
+        tab_filters.pop("mode", None)
+        if tab_mode:
+            tab_filters["mode"] = tab_mode
+        query = tab_filters.urlencode()
+        tabs.append({
+            "label": label, "url": request.path + (f"?{query}" if query else ""),
+            "current": mode == tab_mode, "saved_count": saved_count if tab_mode == "saved" else None,
+        })
     active_filters = []
     labels = {"topic": "Topic", "provider": "Source", "mode": "View", "q": "Search"}
     display_values = {**dict(Provider.choices), "saved": "Saved", "stale": "Stale sources only"}
@@ -132,6 +150,7 @@ def dashboard(request, team_id=None):
         "topic": topic, "mode": mode, "providers": Provider.choices, "page": page,
         "counts": [(label, total.get(key, 0), week.get(key, 0)) for key, label in Provider.choices],
         "freshness": freshness, "saved": saved, "filters": filters.urlencode(),
+        "tabs": tabs,
         "active_filters": active_filters,
         "search": search,
         "teams": Team.objects.select_related("organisation") if profile.role == Profile.Role.ADMIN else (),

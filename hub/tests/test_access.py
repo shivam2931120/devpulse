@@ -89,6 +89,36 @@ class DashboardTests(TestCase):
         self.assertNotContains(self.client.get("/?mode=saved"), stack_item.title)
         self.assertEqual(self.client.post(path, {"action": "remove"}).status_code, 404)
 
+    def test_saved_tab_is_visible_and_private_for_admin_and_member(self):
+        from urllib.parse import parse_qs, urlsplit
+
+        self.sign_in("demo-admin")
+        admin = self.client.get(reverse("team-dashboard", args=[self.platform.pk]))
+        self.assertEqual(admin.context["tabs"][1]["saved_count"], 0)
+        self.assertContains(admin, 'aria-label="Dashboard view"')
+        self.assertContains(admin, 'aria-current="page"')
+
+        self.sign_in("demo-mira")
+        path = reverse("team-dashboard", args=[self.platform.pk])
+        response = self.client.get(path, {"mode": "saved"})
+        self.assertEqual(response.context["tabs"][1]["saved_count"], 1)
+        self.assertTrue(response.context["tabs"][1]["current"])
+        self.assertEqual(response.context["page"].paginator.count, 1)
+        self.assertContains(response, '<input type="hidden" name="mode" value="saved">')
+        self.assertNotContains(response, "Source freshness")
+        self.assertNotContains(response, "Administration")
+
+        response = self.client.get(path, {"mode": "saved", "provider": "stack", "q": "fixture"})
+        saved_tab = response.context["tabs"][1]
+        self.assertEqual(parse_qs(urlsplit(saved_tab["url"]).query),
+                         {"mode": ["saved"], "provider": ["stack"], "q": ["fixture"]})
+        self.assertEqual(response.context["page"].paginator.count, 1)
+
+        self.sign_in("demo-sam")
+        other_member = self.client.get(path, {"mode": "saved"})
+        self.assertEqual(other_member.context["tabs"][1]["saved_count"], 1)
+        self.assertNotContains(other_member, Bookmark.objects.get(user__username="demo-mira").item.title)
+
     def test_csrf_blocks_forged_write(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(get_user_model().objects.get(username="demo-mira"))

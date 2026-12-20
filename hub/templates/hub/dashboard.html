@@ -28,7 +28,16 @@
     {% if last_updated %}{{ last_updated|date:"Y-m-d H:i" }} UTC{% else %}Pending{% endif %}
   </p>
 
+  <nav class="feed-tabs" aria-label="Dashboard view">
+    {% for tab in tabs %}
+      <a href="{{ tab.url }}"{% if tab.current %} class="current" aria-current="page"{% endif %}>
+        {{ tab.label }}{% if tab.saved_count != None %}<span class="saved-tab-count">{{ tab.saved_count }}</span>{% endif %}
+      </a>
+    {% endfor %}
+  </nav>
+
   <form method="get" class="row g-3 align-items-end mb-4 filter-panel">
+    {% if mode %}<input type="hidden" name="mode" value="{{ mode }}">{% endif %}
     <div class="col-12">
       <label class="form-label" for="search">Search links</label>
       <input type="search" id="search" name="q" value="{{ search }}" maxlength="200" placeholder="Search titles or authors" autocomplete="off">
@@ -51,14 +60,6 @@
         {% endfor %}
       </select>
     </div>
-    <div class="col-sm">
-      <label class="form-label" for="mode">View</label>
-      <select class="form-select" name="mode" id="mode">
-        <option value="">Recent links</option>
-        <option value="saved"{% if mode == 'saved' %} selected{% endif %}>Saved</option>
-        <option value="stale"{% if mode == 'stale' %} selected{% endif %}>Stale sources only</option>
-      </select>
-    </div>
     <div class="col-sm-auto"><button class="btn btn-primary">Apply</button></div>
   </form>
 
@@ -71,7 +72,7 @@
     </nav>
   {% endif %}
 
-  <section class="mb-4">
+  {% if mode != 'saved' %}<section class="mb-4">
     <h2 class="h4">Source freshness</h2>
     <p class="text-body-secondary">A source is stale after 8 hours or when its latest attempt fails.</p>
     <ul class="list-group">
@@ -87,7 +88,7 @@
         <li class="list-group-item">No source status matches this view.</li>
       {% endfor %}
     </ul>
-  </section>
+  </section>{% endif %}
 
   {% if mode != 'stale' %}
     <section>

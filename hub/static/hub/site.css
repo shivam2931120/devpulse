@@ -61,6 +61,11 @@ input:focus, select:focus, textarea:focus, .form-control:focus, .form-select:foc
 .text-bg-success { background: var(--sage) !important; color: var(--black) !important; }
 .team-nav a { border: 2px solid var(--black); padding: .35rem .75rem; border-radius: 4px; color: var(--sage); font-size: .8rem; text-decoration: none; }
 .team-nav a:hover { background: var(--sage); color: var(--black); }
+.feed-tabs { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.6rem 0 0; }
+.feed-tabs a { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; padding: .55rem .9rem; border: 2px solid var(--black); border-radius: 6px; background: var(--charcoal); color: var(--sage); box-shadow: var(--shadow); font-size: .85rem; font-weight: 700; text-decoration: none; transition: transform .18s ease, box-shadow .18s ease; }
+.feed-tabs a:hover { transform: translate(4px, 4px); box-shadow: none; background: var(--sage); color: var(--black); }
+.feed-tabs a.current { background: var(--yellow); color: var(--black); }
+.saved-tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .3rem; border: 2px solid var(--black); border-radius: 4px; background: var(--sage); color: var(--black); font-size: .75rem; }
 .active-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; margin: -.5rem 0 1.75rem; }
 .filter-chip { display: inline-flex; align-items: center; gap: .75rem; max-width: 100%; overflow-wrap: anywhere; padding: .45rem .75rem; border: 2px solid var(--black); border-radius: 6px; background: var(--sage); color: var(--black); box-shadow: var(--shadow); text-decoration: none; font-size: .8rem; font-weight: 700; transition: transform .18s ease, box-shadow .18s ease; }
 .filter-chip:hover { transform: translate(4px, 4px); box-shadow: none; background: var(--yellow); color: var(--black); }
